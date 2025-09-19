@@ -48,7 +48,15 @@ export default function SpreadsheetGrid({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent, cellKey: string) => {
-    const [currentCol, currentRow] = [cellKey.slice(0, -1), parseInt(cellKey.slice(-1))];
+    // Parse cell key properly using regex (e.g., "A10" -> column="A", row=10)
+    const match = /([A-Z]+)(\d+)/.exec(cellKey);
+    if (!match) {
+      console.error('Invalid cell key format:', cellKey);
+      return;
+    }
+    
+    const [, currentCol, currentRowStr] = match;
+    const currentRow = parseInt(currentRowStr, 10);
     
     if (e.key === 'ArrowRight') {
       const nextColIndex = Math.min(columns - 1, getColumnIndex(currentCol) + 1);

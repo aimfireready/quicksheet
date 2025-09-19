@@ -1,37 +1,67 @@
-import { type User, type InsertUser } from "@shared/schema";
+import { 
+  type Spreadsheet, 
+  type InsertSpreadsheet, 
+  type UpdateSpreadsheet,
+  type SpreadsheetCells
+} from "@shared/schema";
 import { randomUUID } from "crypto";
 
-// modify the interface with any CRUD methods
-// you might need
-
+// Storage interface for spreadsheet operations
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getSpreadsheet(id: string): Promise<Spreadsheet | undefined>;
+  getSpreadsheetByToken(token: string): Promise<Spreadsheet | undefined>;
+  createSpreadsheet(spreadsheet: InsertSpreadsheet, token: string): Promise<Spreadsheet>;
+  updateSpreadsheet(token: string, updates: UpdateSpreadsheet): Promise<Spreadsheet | undefined>;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private spreadsheets: Map<string, Spreadsheet>;
+  private tokenToId: Map<string, string>;
 
   constructor() {
-    this.users = new Map();
+    this.spreadsheets = new Map();
+    this.tokenToId = new Map();
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getSpreadsheet(id: string): Promise<Spreadsheet | undefined> {
+    return this.spreadsheets.get(id);
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async getSpreadsheetByToken(token: string): Promise<Spreadsheet | undefined> {
+    const id = this.tokenToId.get(token);
+    if (!id) return undefined;
+    return this.spreadsheets.get(id);
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async createSpreadsheet(insertSpreadsheet: InsertSpreadsheet, token: string): Promise<Spreadsheet> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+    const spreadsheet: Spreadsheet = { 
+      ...insertSpreadsheet, 
+      id,
+      token,
+      title: insertSpreadsheet.title || "Untitled Spreadsheet",
+      cells: insertSpreadsheet.cells || {}
+    };
+    
+    this.spreadsheets.set(id, spreadsheet);
+    this.tokenToId.set(token, id);
+    return spreadsheet;
+  }
+
+  async updateSpreadsheet(token: string, updates: UpdateSpreadsheet): Promise<Spreadsheet | undefined> {
+    const id = this.tokenToId.get(token);
+    if (!id) return undefined;
+    
+    const existingSpreadsheet = this.spreadsheets.get(id);
+    if (!existingSpreadsheet) return undefined;
+
+    const updatedSpreadsheet: Spreadsheet = {
+      ...existingSpreadsheet,
+      ...updates,
+    };
+    
+    this.spreadsheets.set(id, updatedSpreadsheet);
+    return updatedSpreadsheet;
   }
 }
 
